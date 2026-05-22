@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBA Diagnostic Tool - Dynamic Document Parser | Extract Questions from Any Document</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 20px;
+            color: #1e2a3e;
+        }
+        .container {
+            max-width: 98%;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        h1 { font-size: 1.8rem; margin: 0 0 5px; color: #0a4b6e; }
+        .sub { color: #2c5a74; margin-bottom: 20px; border-left: 4px solid #2c7da0; padding-left: 16px; }
+        .upload-panel {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 25px;
+            border: 1px solid #cbd5e1;
+        }
+        .flex-row { display: flex; gap: 20px; flex-wrap: wrap; }
+        .upload-area { flex: 1.2; min-width: 260px; }
+        .textarea-group { flex: 2; min-width: 300px; }
+        label { font-weight: 700; display: block; margin-bottom: 6px; font-size: 0.85rem; }
+        .file-drop-zone {
+            border: 2px dashed #2c7da0;
+            border-radius: 20px;
+            padding: 20px 12px;
+            text-align: center;
+            background: #ffffff;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 12px;
+        }
+        .file-drop-zone:hover { background: #f1f5f9; border-color: #1f5e7e; }
+        input[type="file"] { display: none; }
+        button {
+            background: #2c7da0;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.8rem;
+            margin: 3px;
+        }
+        button:hover { background: #1f5e7e; }
+        .btn-secondary { background: #475569; }
+        .btn-success { background: #2e7d64; }
+        .btn-danger { background: #c0392b; }
+        .btn-outline { background: #e2e8f0; color: #1e4663; border: 1px solid #94a3b8; }
+        .btn-info { background: #5b8c5a; }
+        textarea {
+            width: 100%;
+            height: 180px;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid #cbd5e1;
+            background: #fffdf7;
+        }
+        .status {
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            margin-top: 8px;
+            background: #f1f5f9;
+        }
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0 12px; align-items: center; }
+        .row-controls {
+            background: #eef2ff;
+            padding: 12px 16px;
+            border-radius: 40px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .metadata-panel {
+            background: #fefce8;
+            border: 1px solid #eab308;
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .metadata-field {
+            display: flex;
+            flex-direction: column;
+        }
+        .metadata-field label {
+            font-size: 0.7rem;
+            margin-bottom: 2px;
+            color: #854d0e;
+        }
+        .metadata-field input, .metadata-field select {
+            padding: 6px 10px;
+            border-radius: 12px;
+            border: 1px solid #eab308;
+            background: #fffef7;
+            font-size: 0.8rem;
+        }
+        .selected-info {
+            background: #d9f0ec;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        .grid-wrapper { overflow-x: auto; border-radius: 16px; border: 1px solid #ddd; margin-top: 12px; max-height: 50vh; overflow-y: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.72rem; min-width: 1480px; }
+        th { background: #1e4663; color: white; padding: 8px 4px; border: 1px solid #2c5a7a; text-align: center; position: sticky; top: 0; z-index: 10; }
+        td { border: 1px solid #cbd5e1; padding: 4px 2px; text-align: center; vertical-align: middle; }
+        .selected-row { background-color: #ffe6b3 !important; }
+        .multi-selected { background-color: #c7e9f5 !important; }
+        .checkbox-cell { width: 32px; text-align: center; }
+        .row-checkbox { cursor: pointer; width: 18px; height: 18px; }
+        .section-input, .qtype-input, .topic-input, .qno-input, .marks-input {
+            width: 100%;
+            text-align: center;
+            padding: 5px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.72rem;
+            background: white;
+        }
+        .section-input { min-width: 100px; font-weight: bold; background: #e8f0fe; }
+        .qtype-input { min-width: 120px; background: #fef7e0; }
+        .topic-input { min-width: 130px; background: #f0faf0; }
+        .qno-input { min-width: 70px; }
+        .marks-input { min-width: 60px; font-weight: bold; background: #fef9e6; }
+        .student-input { width: 48px; text-align: center; padding: 4px; border-radius: 6px; border: 1px solid #94a3b8; }
+        .readonly-cell { background: #f1f5f9; font-weight: 600; }
+        .totals-row { background: #e2e8f0; font-weight: bold; }
+        .footer-note { margin-top: 18px; background: #eef2ff; padding: 12px; border-radius: 20px; font-size: 0.7rem; }
+        .badge { background: #d9f0ec; padding: 2px 8px; border-radius: 20px; font-size: 0.65rem; display: inline-block; margin: 2px; }
+        .progress-bar { height: 3px; background: #e2e8f0; border-radius: 3px; margin-top: 6px; }
+        .progress-fill { width: 0%; height: 100%; background: #2e7d64; border-radius: 3px; transition: width 0.2s; }
+        .bulk-bar {
+            background: #f1f5f9;
+            padding: 8px 16px;
+            border-radius: 32px;
+            display: inline-flex;
+            gap: 12px;
+            align-items: center;
+            margin-left: 15px;
+        }
+        .clear-all-btn { background: #7f1a1a; }
+        .clear-all-btn:hover { background: #991b1b; }
+        .parsing-stats {
+            font-size: 0.7rem;
+            margin-top: 8px;
+            padding: 6px;
+            background: #e6f7f0;
+            border-radius: 12px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mammoth@1.4.2/mammoth.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+        <div>
+            <h1>📄 SBA Diagnostic Tool · Dynamic Document Parser</h1>
+            <div class="sub">✅ Upload ANY exam paper (PDF/Word/Image/TXT) - Automatically extracts sections, questions, marks, and topics</div>
+        </div>
+        <div class="status" id="offlineStatus">✅ Dynamic Parser Ready</div>
+    </div>
+
+    <!-- METADATA SECTION -->
+    <div class="metadata-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <strong>📋 Assessment Metadata (appears in Excel export)</strong>
+            <span style="font-size:0.65rem; color:#854d0e;">Fill in before exporting</span>
+        </div>
+        <div class="metadata-grid">
+            <div class="metadata-field"><label>🏫 School</label><input type="text" id="schoolName" placeholder="e.g., Overberg Primary School"></div>
+            <div class="metadata-field"><label>📅 Year</label><input type="text" id="academicYear" placeholder="e.g., 2025"></div>
+            <div class="metadata-field"><label>🎓 Grade</label><input type="text" id="gradeLevel" placeholder="e.g., Grade 4"></div>
+            <div class="metadata-field"><label>🏠 Class</label><input type="text" id="className" placeholder="e.g., 4A"></div>
+            <div class="metadata-field"><label>📖 Subject</label><input type="text" id="subjectName" placeholder="e.g., Natural Sciences"></div>
+            <div class="metadata-field"><label>📝 SBA Type</label><input type="text" id="sbaType" placeholder="e.g., FAT 2: Test"></div>
+            <div class="metadata-field"><label>👩‍🏫 Teacher</label><input type="text" id="teacherName" placeholder="e.g., Mrs. Smith"></div>
+            <div class="metadata-field"><label>⏰ Date</label><input type="text" id="assessmentDate" placeholder="DD/MM/YYYY"></div>
+        </div>
+    </div>
+
+    <div class="upload-panel">
+        <div class="flex-row">
+            <div class="upload-area">
+                <label>📎 Upload Exam Paper (PDF/DOCX/Image/TXT)</label>
+                <div class="file-drop-zone" id="fileDropZone">
+                    📂 Click or drag file here<br>
+                    <small>PDF, DOCX, JPG, PNG, TXT - automatically extracts all questions</small>
+                </div>
+                <input type="file" id="fileUpload" accept=".pdf,.docx,.txt,.csv,.jpg,.jpeg,.png,.bmp">
+                <div class="toolbar" style="margin-top: 5px;">
+                    <button id="processUploadBtn" class="btn-success">▶ Process & Parse Document</button>
+                    <button id="clearTextBtn" class="btn-outline">Clear Text</button>
+                </div>
+                <div id="uploadStatus" class="status">Ready. Upload any exam paper to parse questions automatically.</div>
+                <div class="progress-bar"><div id="ocrProgress" class="progress-fill"></div></div>
+                <div id="parsingStats" class="parsing-stats"></div>
+            </div>
+            <div class="textarea-group">
+                <label>📝 Extracted Text (editable - click "Parse from Text"):</label>
+                <textarea id="examTextArea" placeholder="Extracted text will appear here. You can edit it and click 'Parse from Text' to rebuild questions."></textarea>
+                <div class="toolbar">
+                    <button id="parseFromTextBtn" class="btn-success">🔍 Parse Questions from Text</button>
+                    <button id="exportExcelBtn" class="btn-success">📎 Export Excel with Metadata</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row-controls">
+        <span class="selected-info" id="selectedInfo">No rows selected</span>
+        <div class="bulk-bar">
+            <span>📌 Bulk:</span>
+            <button id="bulkDeleteBtn" class="btn-danger">🗑 Delete Selected</button>
+            <button id="clearAllDataBtn" class="clear-all-btn">⚠️ Clear All Rows</button>
+            <button id="selectAllBtn" class="btn-outline">✅ Select All</button>
+            <button id="deselectAllBtn" class="btn-outline">❌ Deselect All</button>
+        </div>
+        <button id="insertAboveBtn" class="btn-info">⬆ Insert Above</button>
+        <button id="insertBelowBtn" class="btn-info">⬇ Insert Below</button>
+        <button id="moveUpBtn" class="btn-secondary">🔼 Move Up</button>
+        <button id="moveDownBtn" class="btn-secondary">🔽 Move Down</button>
+        <button id="addRowBottomBtn" class="btn-success">➕ Add Row</button>
+    </div>
+
+    <div class="grid-wrapper">
+        <table id="diagnosticTable">
+            <thead id="tableHeader"></thead>
+            <tbody id="tableBody"><tr><td colspan="19">Upload a document to begin parsing →</td></tr></tbody>
+        </table>
+    </div>
+    <div class="footer-note">
+        <strong>🔍 DYNAMIC PARSER FEATURES:</strong><br>
+        • Detects question patterns like <strong>1.1, 1.2, 2.1, 3.1-3.5, 4.1, 5.1, 6.1, 7.1</strong><br>
+        • Extracts marks from parentheses <strong>(2), [3], (4 marks)</strong><br>
+        • Identifies sections: <strong>SECTION A, SECTION B, QUESTION 1, QUESTION 2</strong><br>
+        • Auto-detects question types: Multiple Choice, Terminology, Matching, Classification, Investigation<br>
+        • Extracts topics from surrounding context and keywords<br>
+        • <strong>NO HARDCODED DATA</strong> - everything comes from your uploaded document!
+    </div>
+</div>
+
+<script>
+    if (typeof pdfjsLib !== 'undefined') {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    }
+    
+    let questions = [];
+    let marksData = [];
+    let selectedRowIndex = -1;
+    let multiSelectedIndices = new Set();
+    
+    function initMarks() {
+        marksData = questions.map(() => ({ t1:0, t2:0, t3:0, m1:0, m2:0, m3:0, b1:0, b2:0, b3:0 }));
+    }
+    
+    // ================== DYNAMIC PARSER - EXTRACTS FROM ANY TEXT ==================
+    function parseQuestionsFromText(text) {
+        const lines = text.split(/\r?\n/);
+        const questionsList = [];
+        const seenQuestions = new Set();
+        let currentSection = "General";
+        
+        // Patterns for question numbers
+        const patterns = [
+            /^(\d+)\.(\d+)\s*[.)-]?\s*(.*)$/,           // 1.1, 1.2
+            /^(\d+)\.(\d+)\.(\d+)\s*[.)-]?\s*(.*)$/,    // 1.1.1
+            /[Qq](?:uestion)?\.?\s*(\d+)\.(\d+)/,        // Q1.1, Question 1.1
+            /[Vv]raag\s*(\d+)\.(\d+)/,                   // Vraag 1.1 (Afrikaans)
+        ];
+        
+        // Also detect ranges like 3.1-3.5
+        const rangePattern = /(\d+)\.(\d+)-(\d+)\.(\d+)/;
+        
+        // First pass: detect sections
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i].trim();
+            if (!line) continue;
+            
+            // Detect SECTION headers
+            if (line.match(/^SECTION\s+[A-E0-9]/i) || line.match(/^AFDELING\s+[A-E0-9]/i)) {
+                currentSection = line.substring(0, 50);
+                continue;
+            }
+            // Detect QUESTION headers
+            if (line.match(/^QUESTION\s+\d+[:.\s-]/i) || line.match(/^VRAAG\s+\d+[:.\s-]/i)) {
+                currentSection = line.substring(0, 50);
+                continue;
+            }
+        }
+        
+        // Second pass: extract questions
+        for (let i = 0; i < lines.length; i++) {
+            let line = lines[i].trim();
+            if (!line) continue;
+            
+            // Check for range pattern first
+            const rangeMatch = line.match(rangePattern);
+            if (rangeMatch) {
+                const startMain = parseInt(rangeMatch[1]);
+                const startSub = parseInt(rangeMatch[2]);
+                const endMain = parseInt(rangeMatch[3]);
+                const endSub = parseInt(rangeMatch[4]);
+                
+                if (startMain === endMain) {
+                    for (let sub = startSub; sub <= endSub; sub++) {
+                        const qNum = `${startMain}.${sub}`;
+                        const key = `${currentSection}|${qNum}`;
+                        if (!seenQuestions.has(key)) {
+                            seenQuestions.add(key);
+                            const marks = extractMarksFromLine(line);
+                            const topic = extractTopicFromContext(line, currentSection);
+                            const qType = detectQuestionTypeFromText(line, currentSection);
+                            questionsList.push({
+                                section: currentSection,
+                                type: qType,
+                                topic: topic,
+                                question: qNum,
+                                marks: marks || 1
+                            });
+                        }
+                    }
+                }
+                continue;
+            }
+            
+            // Try each pattern
+            for (const pattern of patterns) {
+                const match = line.match(pattern);
+                if (match) {
+                    let qNum;
+                    if (match.length === 5) { // 1.1.1 format
+                        qNum = `${match[1]}.${match[2]}.${match[3]}`;
+                    } else if (match.length >= 3) {
+                        qNum = `${match[1]}.${match[2]}`;
+                    } else {
+                        continue;
+                    }
+                    
+                    const key = `${currentSection}|${qNum}`;
+                    if (seenQuestions.has(key)) continue;
+                    seenQuestions.add(key);
+                    
+                    const marks = extractMarksFromLine(line);
+                    const topic = extractTopicFromContext(line, currentSection);
+                    const qType = detectQuestionTypeFromText(line, currentSection);
+                    
+                    questionsList.push({
+                        section: currentSection,
+                        type: qType,
+                        topic: topic,
+                        question: qNum,
+                        marks: marks || 1
+                    });
+                    break;
+                }
+            }
+        }
+        
+        // If no structured questions found, try to find any numbered items
+        if (questionsList.length === 0) {
+            const anyNumberPattern = /(?:^|\s)(\d+)[.)]\s+([^(\n]+)(?:\((\d+)\))?/g;
+            let match;
+            while ((match = anyNumberPattern.exec(text)) !== null) {
+                const qNum = match[1];
+                const qText = match[2];
+                const marks = match[3] ? parseInt(match[3]) : 1;
+                const key = `${currentSection}|${qNum}`;
+                if (!seenQuestions.has(key)) {
+                    seenQuestions.add(key);
+                    questionsList.push({
+                        section: currentSection,
+                        type: "General",
+                        topic: extractTopicFromContext(qText, currentSection),
+                        question: qNum,
+                        marks: marks
+                    });
+                }
+            }
+        }
+        
+        return questionsList;
+    }
+    
+    function extractMarksFromLine(line) {
+        const patterns = [
+            /\((\d+(?:\.\d+)?)\s*(?:marks?|punte)?\)/i,
+            /\[(\d+(?:\.\d+)?)\s*(?:marks?|punte)?\]/i,
+            /(\d+)\s*marks?/i,
+            /\/\s*(\d+)\s*marks?/i,
+        ];
+        for (const pattern of patterns) {
+            const match = line.match(pattern);
+            if (match) {
+                const marks = parseFloat(match[1]);
+                if (!isNaN(marks) && marks > 0 && marks <= 50) return marks;
+            }
+        }
+        return null;
+    }
+    
+    function extractTopicFromContext(line, section) {
+        const combined = (line + " " + section).toLowerCase();
+        
+        const topicKeywords = [
+            { keywords: ["photosynthesis", "chloroplast", "leaf", "plant", "chlorophyll"], topic: "Photosynthesis" },
+            { keywords: ["cell", "mitochondria", "nucleus", "cytoplasm", "membrane", "organelle", "tissue"], topic: "Cell Biology" },
+            { keywords: ["genetics", "dna", "rna", "gene", "chromosome", "heredity", "allele"], topic: "Genetics" },
+            { keywords: ["pythagoras", "theorem", "triangle", "right angle", "hypotenuse"], topic: "Pythagoras Theorem" },
+            { keywords: ["algebra", "equation", "variable", "solve for x", "linear", "quadratic"], topic: "Algebra" },
+            { keywords: ["geometry", "angle", "circle", "area", "perimeter", "volume", "shape"], topic: "Geometry" },
+            { keywords: ["statistics", "mean", "median", "mode", "range", "probability", "data"], topic: "Statistics" },
+            { keywords: ["force", "motion", "newton", "gravity", "friction", "velocity"], topic: "Forces & Motion" },
+            { keywords: ["electricity", "circuit", "current", "voltage", "resistance", "battery"], topic: "Electricity" },
+            { keywords: ["living", "non-living", "breathe", "grow", "reproduce"], topic: "Living and Non-living Things" },
+            { keywords: ["habitat", "grassland", "forest", "river", "ocean", "desert"], topic: "Habitats" },
+            { keywords: ["shelter", "kennel", "nest", "stable", "natural", "man-made"], topic: "Animal Shelters" },
+            { keywords: ["seed", "grow", "sunlight", "water", "soil", "plant"], topic: "Plant Growth" },
+            { keywords: ["match", "column", "term", "definition"], topic: "Matching Terms" },
+        ];
+        
+        for (const entry of topicKeywords) {
+            if (entry.keywords.some(kw => combined.includes(kw))) {
+                return entry.topic;
+            }
+        }
+        return "General Knowledge";
+    }
+    
+    function detectQuestionTypeFromText(line, section) {
+        const combined = (line + " " + section).toLowerCase();
+        
+        if (combined.includes("multiple choice") || combined.includes("mcq") || combined.includes("circle the correct")) {
+            return "Multiple Choice";
+        }
+        if (combined.includes("terminology") || combined.includes("define") || combined.includes("what is a") || combined.includes("term")) {
+            return "Terminology";
+        }
+        if (combined.includes("match") || combined.includes("column")) {
+            return "Matching";
+        }
+        if (combined.includes("classify") || combined.includes("categorise")) {
+            return "Classification";
+        }
+        if (combined.includes("investigate") || combined.includes("experiment") || combined.includes("why do you think")) {
+            return "Investigation";
+        }
+        if (combined.includes("compare") || combined.includes("difference between")) {
+            return "Comparison";
+        }
+        if (combined.includes("calculate") || combined.includes("solve")) {
+            return "Calculation";
+        }
+        if (combined.includes("essay") || combined.includes("discuss") || combined.includes("explain")) {
+            return "Essay";
+        }
+        return "General";
+    }
+    
+    // ================== FILE PROCESSING ==================
+    async function extractTextFromPDF(file) {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            const lineMap = new Map();
+            for (const item of content.items) {
+                if (!item.str) continue;
+                const y = Math.round((item.transform[5] || 0) / 3) * 3;
+                if (!lineMap.has(y)) lineMap.set(y, []);
+                lineMap.get(y).push({ x: item.transform[4] || 0, str: item.str });
+            }
+            const sortedYs = [...lineMap.keys()].sort((a, b) => b - a);
+            for (const y of sortedYs) {
+                const items = lineMap.get(y).sort((a, b) => a.x - b.x);
+                const lineText = items.map(it => it.str).join(' ').trim();
+                if (lineText) fullText += lineText + '\n';
+            }
+            fullText += '\n';
+        }
+        return fullText;
+    }
+    
+    async function extractTextFromDOCX(file) {
+        const arrayBuffer = await file.arrayBuffer();
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        return result.value;
+    }
+    
+    async function extractTextFromImage(file) {
+        const progress = document.getElementById('ocrProgress');
+        progress.style.width = '30%';
+        const imgUrl = URL.createObjectURL(file);
+        const { data: { text } } = await Tesseract.recognize(imgUrl, 'eng+afr', {
+            logger: m => { if (m.status === 'recognizing text') progress.style.width = Math.min(80, m.progress * 100) + '%'; }
+        });
+        URL.revokeObjectURL(imgUrl);
+        progress.style.width = '100%';
+        setTimeout(() => progress.style.width = '0%', 1000);
+        return text;
+    }
+    
+    async function processUploadedFile(file) {
+        const statusDiv = document.getElementById('uploadStatus');
+        const progressFill = document.getElementById('ocrProgress');
+        const statsDiv = document.getElementById('parsingStats');
+        progressFill.style.width = '10%';
+        let extractedText = '';
+        
+        try {
+            if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
+                statusDiv.innerText = 'Processing PDF...';
+                extractedText = await extractTextFromPDF(file);
+            } else if (file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || file.name.endsWith('.docx')) {
+                statusDiv.innerText = 'Processing Word document...';
+                extractedText = await extractTextFromDOCX(file);
+            } else if (file.type.startsWith('image/')) {
+                statusDiv.innerText = 'Running OCR on image...';
+                extractedText = await extractTextFromImage(file);
+            } else if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+                extractedText = await file.text();
+            } else {
+                statusDiv.innerText = 'Unsupported format. Please use PDF, DOCX, JPG, PNG, or TXT.';
+                return;
+            }
+            
+            document.getElementById('examTextArea').value = extractedText;
+            statusDiv.innerHTML = `✅ Extracted ${extractedText.length} characters. Parsing questions...`;
+            
+            // Parse questions dynamically from the extracted text
+            const parsedQuestions = parseQuestionsFromText(extractedText);
+            
+            if (parsedQuestions.length === 0) {
+                statusDiv.innerHTML = `⚠️ No question patterns found in the document. Please check the extracted text below and click "Parse Questions from Text" after editing.`;
+                statsDiv.innerHTML = `📊 No questions detected. Make sure your document has numbered questions like 1.1, 1.2, etc.`;
+                questions = [];
+                marksData = [];
+                renderFullTable();
+            } else {
+                questions = parsedQuestions;
+                initMarks();
+                selectedRowIndex = -1;
+                multiSelectedIndices.clear();
+                renderFullTable();
+                
+                const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 1), 0);
+                statusDiv.innerHTML = `✅ Successfully parsed ${questions.length} questions from document! Total marks: ${totalMarks}`;
+                statsDiv.innerHTML = `📊 Parsed ${questions.length} questions | Total marks: ${totalMarks} | ${questions.filter(q => q.type !== "General").length} questions with type detection`;
+            }
+            progressFill.style.width = '100%';
+            setTimeout(() => progressFill.style.width = '0%', 1500);
+        } catch (err) {
+            statusDiv.innerText = 'Error processing file: ' + err.message;
+            progressFill.style.width = '0%';
+            console.error(err);
+        }
+    }
+    
+    function parseFromTextarea() {
+        const text = document.getElementById('examTextArea').value;
+        if (!text.trim()) {
+            alert("No text to parse. Please upload a document or paste text first.");
+            return;
+        }
+        
+        const parsedQuestions = parseQuestionsFromText(text);
+        const statsDiv = document.getElementById('parsingStats');
+        
+        if (parsedQuestions.length === 0) {
+            alert("Could not detect question patterns. Make sure your text contains numbered questions like 1.1, 1.2, 2.1, etc.");
+            statsDiv.innerHTML = `⚠️ No questions detected. Look for patterns like "1.1", "2.1", etc.`;
+            return;
+        }
+        
+        questions = parsedQuestions;
+        initMarks();
+        selectedRowIndex = -1;
+        multiSelectedIndices.clear();
+        renderFullTable();
+        
+        const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 1), 0);
+        document.getElementById('uploadStatus').innerHTML = `✅ Parsed ${questions.length} questions from text!`;
+        statsDiv.innerHTML = `📊 Parsed ${questions.length} questions | Total marks: ${totalMarks}`;
+    }
+    
+    // Row management functions
+    function clearAllRows() {
+        if (confirm("Delete ALL rows?")) {
+            questions = [];
+            marksData = [];
+            selectedRowIndex = -1;
+            multiSelectedIndices.clear();
+            renderFullTable();
+            document.getElementById('uploadStatus').innerHTML = "All rows cleared.";
+            document.getElementById('parsingStats').innerHTML = "";
+        }
+    }
+    
+    function bulkDeleteSelected() {
+        const selected = Array.from(multiSelectedIndices).sort((a,b)=>b-a);
+        if (selected.length === 0) { alert("No rows selected."); return; }
+        if (confirm(`Delete ${selected.length} rows?`)) {
+            for (let idx of selected) {
+                questions.splice(idx, 1);
+                marksData.splice(idx, 1);
+            }
+            multiSelectedIndices.clear();
+            selectedRowIndex = -1;
+            renderFullTable();
+        }
+    }
+    
+    function toggleRowSelection(idx, checked) {
+        if (checked) multiSelectedIndices.add(idx);
+        else multiSelectedIndices.delete(idx);
+        const tbody = document.getElementById('tableBody');
+        if (tbody) {
+            const rows = tbody.querySelectorAll('tr.data-row');
+            if (rows[idx]) {
+                if (multiSelectedIndices.has(idx)) rows[idx].classList.add('multi-selected');
+                else rows[idx].classList.remove('multi-selected');
+            }
+        }
+        updateSelectedInfo();
+    }
+    
+    function selectAllRows() { for (let i = 0; i < questions.length; i++) multiSelectedIndices.add(i); renderFullTable(); }
+    function deselectAllRows() { multiSelectedIndices.clear(); renderFullTable(); }
+    
+    function selectSingleRow(index) {
+        selectedRowIndex = index;
+        const tbody = document.getElementById('tableBody');
+        if (tbody) {
+            const rows = tbody.querySelectorAll('tr.data-row');
+            rows.forEach((row, i) => {
+                if (i === index) row.classList.add('selected-row');
+                else row.classList.remove('selected-row');
+            });
+        }
+        updateSelectedInfo();
+    }
+    
+    function getPrimaryRowIndex() {
+        if (multiSelectedIndices.size > 0) return Math.min(...Array.from(multiSelectedIndices));
+        return selectedRowIndex;
+    }
+    
+    function insertRowAbove() {
+        const target = getPrimaryRowIndex();
+        if (target >= 0) {
+            const newSection = questions[target]?.section || "General";
+            questions.splice(target, 0, { section: newSection, type: "General", topic: "", question: "new", marks: 1 });
+            marksData.splice(target, 0, { t1:0,t2:0,t3:0, m1:0,m2:0,m3:0, b1:0,b2:0,b3:0 });
+            const newMulti = new Set();
+            for (let idx of multiSelectedIndices) newMulti.add(idx >= target ? idx + 1 : idx);
+            multiSelectedIndices = newMulti;
+            if (selectedRowIndex >= target) selectedRowIndex++;
+            renderFullTable();
+        } else alert("Select a row first.");
+    }
+    
+    function insertRowBelow() {
+        const target = getPrimaryRowIndex();
+        if (target >= 0) {
+            const newSection = questions[target]?.section || "General";
+            questions.splice(target + 1, 0, { section: newSection, type: "General", topic: "", question: "new", marks: 1 });
+            marksData.splice(target + 1, 0, { t1:0,t2:0,t3:0, m1:0,m2:0,m3:0, b1:0,b2:0,b3:0 });
+            const newMulti = new Set();
+            for (let idx of multiSelectedIndices) newMulti.add(idx > target ? idx + 1 : idx);
+            multiSelectedIndices = newMulti;
+            if (selectedRowIndex > target) selectedRowIndex++;
+            renderFullTable();
+        } else alert("Select a row first.");
+    }
+    
+    function moveRowUp() {
+        const target = getPrimaryRowIndex();
+        if (target > 0) {
+            [questions[target-1], questions[target]] = [questions[target], questions[target-1]];
+            [marksData[target-1], marksData[target]] = [marksData[target], marksData[target-1]];
+            const newMulti = new Set();
+            for (let idx of multiSelectedIndices) {
+                if (idx === target) newMulti.add(target-1);
+                else if (idx === target-1) newMulti.add(target);
+                else newMulti.add(idx);
+            }
+            multiSelectedIndices = newMulti;
+            if (selectedRowIndex === target) selectedRowIndex = target-1;
+            else if (selectedRowIndex === target-1) selectedRowIndex = target;
+            renderFullTable();
+        } else alert("Cannot move up.");
+    }
+    
+    function moveRowDown() {
+        const target = getPrimaryRowIndex();
+        if (target >= 0 && target < questions.length - 1) {
+            [questions[target], questions[target+1]] = [questions[target+1], questions[target]];
+            [marksData[target], marksData[target+1]] = [marksData[target+1], marksData[target]];
+            const newMulti = new Set();
+            for (let idx of multiSelectedIndices) {
+                if (idx === target) newMulti.add(target+1);
+                else if (idx === target+1) newMulti.add(target);
+                else newMulti.add(idx);
+            }
+            multiSelectedIndices = newMulti;
+            if (selectedRowIndex === target) selectedRowIndex = target+1;
+            else if (selectedRowIndex === target+1) selectedRowIndex = target;
+            renderFullTable();
+        } else alert("Cannot move down.");
+    }
+    
+    function addRowAtBottom() {
+        const lastSection = questions.length > 0 ? questions[questions.length-1].section : "General";
+        questions.push({ section: lastSection, type: "General", topic: "", question: (Math.floor(questions.length/5)+1)+"."+((questions.length%5)+1), marks: 1 });
+        marksData.push({ t1:0,t2:0,t3:0, m1:0,m2:0,m3:0, b1:0,b2:0,b3:0 });
+        renderFullTable();
+    }
+    
+    // ================== EXPORT WITH METADATA ==================
+    function exportExcelWithMetadata() {
+        const school = document.getElementById('schoolName').value || 'Not specified';
+        const year = document.getElementById('academicYear').value || new Date().getFullYear();
+        const grade = document.getElementById('gradeLevel').value || 'Grade';
+        const className = document.getElementById('className').value || 'Class';
+        const subject = document.getElementById('subjectName').value || 'Subject';
+        const sbaType = document.getElementById('sbaType').value || 'Assessment';
+        const teacher = document.getElementById('teacherName').value || 'Not specified';
+        const date = document.getElementById('assessmentDate').value || new Date().toLocaleDateString();
+        
+        const tbl = document.getElementById('diagnosticTable').cloneNode(true);
+        tbl.querySelectorAll('input').forEach(inp => {
+            const span = document.createElement('span');
+            span.innerText = inp.value;
+            inp.parentNode.replaceChild(span, inp);
+        });
+        
+        const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 1), 0);
+        const totalQuestions = questions.length;
+        
+        const html = `<!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"><title>SBA Diagnostic Report</title>
+        <style>
+            body { font-family: Arial, sans-serif; margin: 30px; }
+            .metadata-table { width: 100%; border-collapse: collapse; margin-bottom: 25px; background: #f8fafc; }
+            .metadata-table td { padding: 8px 12px; border: 1px solid #cbd5e1; }
+            .metadata-table td:first-child { font-weight: bold; width: 180px; background: #e8f0fe; }
+            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+            th { background: #1e4663; color: white; padding: 8px; border: 1px solid #2c5a7a; }
+            td { border: 1px solid #cbd5e1; padding: 6px; text-align: center; }
+            .totals-row { background: #e2e8f0; font-weight: bold; }
+            .footer { margin-top: 30px; font-size: 10px; color: #666; text-align: center; }
+        </style>
+        </head>
+        <body>
+            <h2>SBA Diagnostic Analysis Report</h2>
+            <table class="metadata-table">
+                <tr><td>School</td><td>${escapeHtml(school)}</td><td>Year</td><td>${escapeHtml(year)}</td></tr>
+                <tr><td>Grade</td><td>${escapeHtml(grade)}</td><td>Class</td><td>${escapeHtml(className)}</td></tr>
+                <tr><td>Subject</td><td>${escapeHtml(subject)}</td><td>SBA Type</td><td>${escapeHtml(sbaType)}</td></tr>
+                <tr><td>Teacher</td><td>${escapeHtml(teacher)}</td><td>Date</td><td>${escapeHtml(date)}</td></tr>
+                <tr><td>Total Questions</td><td>${totalQuestions}</td><td>Total Marks</td><td>${totalMarks}</td></tr>
+            </table>
+            <h3>Question Analysis by Student Group</h3>
+            ${tbl.outerHTML}
+            <div class="footer"><p>Diagnostic interpretation: Overall Index below 40% indicates intervention needed.</p></div>
+        </body>
+        </html>`;
+        
+        const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `SBA_${subject.replace(/\s/g, '_')}_${grade}_${year}.xls`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+    
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]; }); }
+    
+    // ================== RENDER TABLE ==================
+    function renderFullTable() {
+        const thead = document.getElementById('tableHeader');
+        const tbody = document.getElementById('tableBody');
+        if (!thead || !tbody) return;
+        
+        thead.innerHTML = `<tr><th style="width:32px">☑</th><th>Section</th><th>Type</th><th>Topic/Concept</th><th>Q No.</th><th>Marks</th>
+            <th colspan="3">Top 3</th><th colspan="3">Middle 3</th><th colspan="3">Bottom 3</th><th>Top%</th><th>Mid%</th><th>Bottom%</th><th>Overall</th></tr>
+            <tr><th></th><th></th><th></th><th></th><th></th><th></th><th>T1</th><th>T2</th><th>T3</th><th>M1</th><th>M2</th><th>M3</th><th>B1</th><th>B2</th><th>B3</th><th></th><th></th><th></th><th></th></tr>`;
+        tbody.innerHTML = '';
+        
+        if (questions.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="19" style="text-align:center; padding:30px;">📭 Upload a document to parse questions. No hardcoded data - everything comes from your file!</td></tr>';
+            updateSelectedInfo();
+            return;
+        }
+        
+        let totalMarks = 0, sumTopPct = 0, sumMidPct = 0, sumBotPct = 0, sumOverall = 0;
+        
+        for (let i = 0; i < questions.length; i++) {
+            const q = questions[i];
+            let marksVal = q.marks || 1;
+            totalMarks += marksVal;
+            const d = marksData[i] || { t1:0,t2:0,t3:0, m1:0,m2:0,m3:0, b1:0,b2:0,b3:0 };
+            
+            const topSum = (d.t1||0)+(d.t2||0)+(d.t3||0);
+            const midSum = (d.m1||0)+(d.m2||0)+(d.m3||0);
+            const botSum = (d.b1||0)+(d.b2||0)+(d.b3||0);
+            const denom = 3 * marksVal;
+            const topPct = denom ? (topSum/denom)*100 : 0;
+            const midPct = denom ? (midSum/denom)*100 : 0;
+            const botPct = denom ? (botSum/denom)*100 : 0;
+            const overallIdx = (topPct+midPct+botPct)/3;
+            
+            sumTopPct += topPct; sumMidPct += midPct; sumBotPct += botPct; sumOverall += overallIdx;
+            
+            const row = document.createElement('tr');
+            row.classList.add('data-row');
+            if (selectedRowIndex === i) row.classList.add('selected-row');
+            if (multiSelectedIndices.has(i)) row.classList.add('multi-selected');
+            
+            const chkTd = document.createElement('td');
+            chkTd.classList.add('checkbox-cell');
+            const chk = document.createElement('input');
+            chk.type = 'checkbox';
+            chk.classList.add('row-checkbox');
+            chk.checked = multiSelectedIndices.has(i);
+            chk.addEventListener('change', ((idx) => (e) => toggleRowSelection(idx, e.target.checked))(i));
+            chkTd.appendChild(chk);
+            row.appendChild(chkTd);
+            
+            row.addEventListener('click', ((idx) => (e) => { if(e.target.type !== 'checkbox') selectSingleRow(idx); })(i));
+            
+            row.appendChild(createEditableCell(i, 'section', q.section, 'section-input', '100px'));
+            row.appendChild(createEditableCell(i, 'type', q.type, 'qtype-input', '120px'));
+            row.appendChild(createEditableCell(i, 'topic', q.topic || '', 'topic-input', '130px'));
+            row.appendChild(createEditableCell(i, 'question', q.question, 'qno-input', '70px'));
+            row.appendChild(createMarksCell(i, marksVal));
+            
+            for (let f of ['t1','t2','t3','m1','m2','m3','b1','b2','b3']) {
+                row.appendChild(createStudentCell(i, f, d[f]));
+            }
+            
+            row.appendChild(createReadonlyCell(formatPercent(topPct)));
+            row.appendChild(createReadonlyCell(formatPercent(midPct)));
+            row.appendChild(createReadonlyCell(formatPercent(botPct)));
+            row.appendChild(createReadonlyCell(formatPercent(overallIdx)));
+            tbody.appendChild(row);
+        }
+        
+        const totalRow = document.createElement('tr');
+        totalRow.classList.add('totals-row');
+        totalRow.appendChild(createStaticTd(""));
+        totalRow.appendChild(createStaticTd("TOTAL", true));
+        totalRow.appendChild(createStaticTd(""));
+        totalRow.appendChild(createStaticTd(""));
+        totalRow.appendChild(createStaticTd(""));
+        totalRow.appendChild(createStaticTd(totalMarks.toString(), true));
+        
+        let sums = {t1:0,t2:0,t3:0,m1:0,m2:0,m3:0,b1:0,b2:0,b3:0};
+        marksData.forEach(d => { for(let k in sums) sums[k] += d[k] || 0; });
+        for (let k of ['t1','t2','t3','m1','m2','m3','b1','b2','b3']) totalRow.appendChild(createStaticTd(sums[k]));
+        
+        const n = questions.length;
+        totalRow.appendChild(createReadonlyCell(formatPercent(n?sumTopPct/n:0)));
+        totalRow.appendChild(createReadonlyCell(formatPercent(n?sumMidPct/n:0)));
+        totalRow.appendChild(createReadonlyCell(formatPercent(n?sumBotPct/n:0)));
+        totalRow.appendChild(createReadonlyCell(formatPercent(n?sumOverall/n:0)));
+        tbody.appendChild(totalRow);
+        updateSelectedInfo();
+    }
+    
+    function createEditableCell(idx, field, val, className, width) {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = val || '';
+        inp.className = className;
+        inp.style.width = width;
+        inp.addEventListener('focus', () => selectSingleRow(idx));
+        inp.addEventListener('input', (e) => { questions[idx][field] = e.target.value; });
+        td.appendChild(inp);
+        return td;
+    }
+    
+    function createMarksCell(idx, val) {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.value = val;
+        inp.step = 0.5;
+        inp.className = 'marks-input';
+        inp.style.width = '60px';
+        inp.addEventListener('change', (e) => {
+            let v = parseFloat(e.target.value);
+            if (isNaN(v) || v <= 0) v = 1;
+            questions[idx].marks = v;
+            renderFullTable();
+        });
+        td.appendChild(inp);
+        return td;
+    }
+    
+    function createStudentCell(qIdx, field, val) {
+        const td = document.createElement('td');
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.value = val || 0;
+        inp.className = 'student-input';
+        inp.style.width = '48px';
+        inp.step = 'any';
+        inp.addEventListener('focus', () => selectSingleRow(qIdx));
+        inp.addEventListener('change', (e) => {
+            marksData[qIdx][field] = parseFloat(e.target.value) || 0;
+            renderFullTable();
+        });
+        td.appendChild(inp);
+        return td;
+    }
+    
+    function createStaticTd(text, bold = false) {
+        const td = document.createElement('td');
+        td.innerText = text;
+        if (bold) td.style.fontWeight = 'bold';
+        return td;
+    }
+    
+    function createReadonlyCell(v) {
+        const td = document.createElement('td');
+        td.innerText = v;
+        td.classList.add('readonly-cell');
+        return td;
+    }
+    
+    function formatPercent(num) {
+        if (isNaN(num)) return '0.0%';
+        return num.toFixed(1) + '%';
+    }
+    
+    function updateSelectedInfo() {
+        const info = document.getElementById('selectedInfo');
+        const multiCount = multiSelectedIndices.size;
+        if (multiCount > 0) {
+            info.innerText = `☑ ${multiCount} row(s) selected`;
+        } else if (selectedRowIndex >= 0 && questions[selectedRowIndex]) {
+            info.innerText = `➡️ ${questions[selectedRowIndex].question} | ${questions[selectedRowIndex].topic}`;
+        } else {
+            info.innerText = 'No rows selected';
+        }
+    }
+    
+    // Set default date
+    document.getElementById('assessmentDate').value = new Date().toLocaleDateString('en-GB');
+    
+    // Event bindings
+    document.getElementById('bulkDeleteBtn').addEventListener('click', bulkDeleteSelected);
+    document.getElementById('clearAllDataBtn').addEventListener('click', clearAllRows);
+    document.getElementById('selectAllBtn').addEventListener('click', selectAllRows);
+    document.getElementById('deselectAllBtn').addEventListener('click', deselectAllRows);
+    document.getElementById('insertAboveBtn').addEventListener('click', insertRowAbove);
+    document.getElementById('insertBelowBtn').addEventListener('click', insertRowBelow);
+    document.getElementById('moveUpBtn').addEventListener('click', moveRowUp);
+    document.getElementById('moveDownBtn').addEventListener('click', moveRowDown);
+    document.getElementById('addRowBottomBtn').addEventListener('click', addRowAtBottom);
+    document.getElementById('parseFromTextBtn').addEventListener('click', parseFromTextarea);
+    document.getElementById('exportExcelBtn').addEventListener('click', exportExcelWithMetadata);
+    document.getElementById('clearTextBtn').addEventListener('click', () => document.getElementById('examTextArea').value = '');
+    
+    const fileInput = document.getElementById('fileUpload');
+    const dropZone = document.getElementById('fileDropZone');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.background = '#e6f7f0'; });
+    dropZone.addEventListener('dragleave', () => dropZone.style.background = '#ffffff');
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.style.background = '#ffffff';
+        if (e.dataTransfer.files.length) processUploadedFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => { if (fileInput.files.length) processUploadedFile(fileInput.files[0]); });
+    document.getElementById('processUploadBtn').addEventListener('click', () => {
+        if (fileInput.files.length) processUploadedFile(fileInput.files[0]);
+        else alert("Select a file first.");
+    });
+    
+    renderFullTable();
+</script>
+</body>
+</html>
